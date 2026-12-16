@@ -323,10 +323,8 @@ int main(int argc, char* argv[]) {
         cerr << "Ошибка сохранения CSV-файла.\n";
     }
 
-    if (cfg.run_plot) {
-        if (Simulator::exportCsv(result, "plot_temp.csv", plant->getName())) {
-            launchPlotScript(!cfg.batch);
-        }
+    if (cfg.run_plot && Simulator::exportCsv(result, "plot_temp.csv", plant->getName())) {
+        launchPlotScript(!cfg.batch);
     }
 
     Simulator::freeResult(result);
