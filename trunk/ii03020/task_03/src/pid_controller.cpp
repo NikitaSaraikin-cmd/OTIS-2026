@@ -5,8 +5,6 @@
 
 #include "pid_controller.hpp"
 
-using namespace std;
-
 PIDController::PIDController(double kp_val,
                              double ki_val,
                              double kd_val,
@@ -20,10 +18,7 @@ PIDController::PIDController(double kp_val,
       dt(dt_val > 0.0 ? dt_val : 1.0),
       u_min(min_u <= max_u ? min_u : max_u),
       u_max(min_u <= max_u ? max_u : min_u),
-      anti_windup(enable_anti_windup),
-      prev_u(0.0),
-      prev_e1(0.0),
-      prev_e2(0.0) {}
+      anti_windup(enable_anti_windup) {}
 
 double PIDController::compute(double setpoint, double measured) {
     // calculate current tracking error

@@ -6,8 +6,6 @@
 #ifndef PID_CONTROLLER_HPP
 #define PID_CONTROLLER_HPP
 
-using namespace std;
-
 /**
  * @brief discrete incremental pid controller class.
  *
@@ -17,17 +15,17 @@ using namespace std;
  */
 class PIDController {
 private:
-    double kp;        ///< proportional gain
-    double ki;        ///< integral gain
-    double kd;        ///< derivative gain
-    double dt;        ///< sampling time step
-    double u_min;     ///< lower actuator limit
-    double u_max;     ///< upper actuator limit
-    bool anti_windup; ///< enable anti-windup clamping of internal state
+    double kp;            ///< proportional gain
+    double ki;            ///< integral gain
+    double kd;            ///< derivative gain
+    double dt;            ///< sampling time step
+    double u_min;         ///< lower actuator limit
+    double u_max;         ///< upper actuator limit
+    bool anti_windup;     ///< enable anti-windup clamping of internal state
 
-    double prev_u;    ///< previous control state u[k-1]
-    double prev_e1;   ///< previous error e[k-1]
-    double prev_e2;   ///< error two steps ago e[k-2]
+    double prev_u = 0.0;  ///< previous control state u[k-1]
+    double prev_e1 = 0.0; ///< previous error e[k-1]
+    double prev_e2 = 0.0; ///< error two steps ago e[k-2]
 
 public:
     /**
@@ -40,13 +38,13 @@ public:
      * @param max_u maximum actuator output limit.
      * @param enable_anti_windup enable anti-windup protection.
      */
-    PIDController(double kp_val = 1.0,
-                  double ki_val = 0.1,
-                  double kd_val = 0.0,
-                  double dt_val = 1.0,
-                  double min_u = -100.0,
-                  double max_u = 100.0,
-                  bool enable_anti_windup = true);
+    explicit PIDController(double kp_val = 1.0,
+                           double ki_val = 0.1,
+                           double kd_val = 0.0,
+                           double dt_val = 1.0,
+                           double min_u = -100.0,
+                           double max_u = 100.0,
+                           bool enable_anti_windup = true);
 
     /**
      * @brief compute next control signal from setpoint and measured output.

@@ -60,7 +60,7 @@ def plot_tuning_comparison(exe_path, img_dir, tmp_dir):
     fig, ax = plt.subplots(figsize=(10, 6))
     for label, kp, ki, kd, ls in configs:
         csv_path = os.path.join(tmp_dir, f"tune_{kp}_{ki}_{kd}.csv")
-        steps, _, _, y, u, e = run_sim(exe_path, 1, 1, 45, 25.0, kp, ki, kd, csv_path)
+        steps, _, _, y, _, e = run_sim(exe_path, 1, 1, 45, 25.0, kp, ki, kd, csv_path)
         ax.plot(steps, y, linestyle=ls, linewidth=2, label=f"y(t) {label}")
         ax.plot(steps, e, linestyle=":", linewidth=1.3, label=f"e(t) {label}")
 

@@ -5,6 +5,7 @@
 
 #include "models.hpp"
 #include <cmath>
+#include <memory>
 
 using namespace std;
 
@@ -79,14 +80,14 @@ string Model3_9::getName() const {
     return "Model 3.9";
 }
 
-Model* createModel(ModelType type, double a, double b, double dt, double initial_y) {
+unique_ptr<Model> createModel(ModelType type, double a, double b, double dt, double initial_y) {
     switch (type) {
         case ModelType::NONLINEAR_2_5:
-            return new Model2_5(a, b, initial_y);
+            return make_unique<Model2_5>(a, b, initial_y);
         case ModelType::DIFF_EQ_3_9:
-            return new Model3_9(b, dt, initial_y);
+            return make_unique<Model3_9>(b, dt, initial_y);
         case ModelType::LINEAR_1_1:
         default:
-            return new Model1_1(a, b, initial_y);
+            return make_unique<Model1_1>(a, b, initial_y);
     }
 }

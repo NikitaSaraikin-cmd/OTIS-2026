@@ -7,10 +7,9 @@
 #define SIMULATION_HPP
 
 #include <string>
+#include <vector>
 #include "models.hpp"
 #include "pid_controller.hpp"
-
-using namespace std;
 
 /**
  * @brief enumeration of simulation termination modes.
@@ -44,13 +43,13 @@ struct SimulationConfig {
 };
 
 /**
- * @brief container for simulation results using manual memory management.
+ * @brief container for simulation results using RAII memory management.
  */
 struct SimulationResult {
-    SimulationPoint* points; ///< dynamically allocated array of trajectory points
-    int count;               ///< number of recorded points
-    int capacity;            ///< allocated array capacity
-    bool converged;          ///< true if steady-state tolerance was reached
+    std::vector<SimulationPoint> points; ///< trajectory points
+    int count;                           ///< number of recorded points
+    int capacity;                        ///< allocated array capacity
+    bool converged;                      ///< true if steady-state tolerance was reached
 };
 
 /**
@@ -81,12 +80,12 @@ public:
      * @param plant pointer to controlled plant model.
      * @param pid reference to pid controller.
      * @param config simulation configuration.
-     * @return dynamically allocated SimulationResult (must be freed with freeResult).
+     * @return SimulationResult containing trajectory points.
      */
     static SimulationResult run(Model* plant, PIDController& pid, const SimulationConfig& config);
 
     /**
-     * @brief free dynamically allocated memory inside SimulationResult.
+     * @brief clear memory inside SimulationResult.
      * @param result simulation result structure to clean up.
      */
     static void freeResult(SimulationResult& result);
@@ -96,7 +95,7 @@ public:
      * @param result simulation result to display.
      * @param model_name name of the controlled plant.
      */
-    static void printTable(const SimulationResult& result, const string& model_name);
+    static void printTable(const SimulationResult& result, const std::string& model_name);
 
     /**
      * @brief export simulation trajectory to a csv file.
@@ -105,7 +104,7 @@ public:
      * @param model_name name of the controlled plant.
      * @return true on success, false if file could not be opened.
      */
-    static bool exportCsv(const SimulationResult& result, const string& filename, const string& model_name);
+    static bool exportCsv(const SimulationResult& result, const std::string& filename, const std::string& model_name);
 };
 
 #endif

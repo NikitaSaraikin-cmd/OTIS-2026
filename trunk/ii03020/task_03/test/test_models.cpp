@@ -48,15 +48,11 @@ TEST(ModelsTest, DifferentialModelStep) {
 }
 
 TEST(ModelsTest, FactoryCreatesAndSwitchesModels) {
-    Model* m1 = createModel(ModelType::LINEAR_1_1, 0.8, 0.5, 0.2, 0.0);
-    Model* m2 = createModel(ModelType::NONLINEAR_2_5, 0.7, 0.6, 0.2, 0.0);
-    Model* m3 = createModel(ModelType::DIFF_EQ_3_9, 0.0, 0.8, 0.2, 0.0);
+    auto m1 = createModel(ModelType::LINEAR_1_1, 0.8, 0.5, 0.2, 0.0);
+    auto m2 = createModel(ModelType::NONLINEAR_2_5, 0.7, 0.6, 0.2, 0.0);
+    auto m3 = createModel(ModelType::DIFF_EQ_3_9, 0.0, 0.8, 0.2, 0.0);
 
     EXPECT_EQ(m1->getName(), "Model 1.1");
     EXPECT_EQ(m2->getName(), "Model 2.5");
     EXPECT_EQ(m3->getName(), "Model 3.9");
-
-    delete m1;
-    delete m2;
-    delete m3;
 }

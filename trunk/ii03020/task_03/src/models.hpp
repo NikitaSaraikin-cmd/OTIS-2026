@@ -6,9 +6,8 @@
 #ifndef MODELS_HPP
 #define MODELS_HPP
 
+#include <memory>
 #include <string>
-
-using namespace std;
 
 /**
  * @brief enumeration of available plant model types.
@@ -49,7 +48,7 @@ public:
      * @brief get the human-readable name of the model.
      * @return model name string.
      */
-    virtual string getName() const = 0;
+    virtual std::string getName() const = 0;
 
     /**
      * @brief get current output state.
@@ -104,7 +103,7 @@ public:
      * @brief get model name.
      * @return "Model 1.1".
      */
-    string getName() const override;
+    std::string getName() const override;
 };
 
 /**
@@ -142,7 +141,7 @@ public:
      * @brief get model name.
      * @return "Model 2.5".
      */
-    string getName() const override;
+    std::string getName() const override;
 };
 
 /**
@@ -173,18 +172,18 @@ public:
      * @brief get model name.
      * @return "Model 3.9".
      */
-    string getName() const override;
+    std::string getName() const override;
 };
 
 /**
- * @brief factory function to dynamically allocate a plant model by type.
+ * @brief factory function to create a plant model instance by type.
  * @param type selected model type.
  * @param a parameter a (used by Model 1.1 and 2.5).
  * @param b parameter b (used by all models).
  * @param dt integration step (used by Model 3.9).
  * @param initial_y initial output value.
- * @return pointer to newly allocated Model (caller must delete).
+ * @return unique_ptr owning the created Model instance.
  */
-Model* createModel(ModelType type, double a = 0.8, double b = 0.5, double dt = 0.2, double initial_y = 0.0);
+std::unique_ptr<Model> createModel(ModelType type, double a = 0.8, double b = 0.5, double dt = 0.2, double initial_y = 0.0);
 
 #endif

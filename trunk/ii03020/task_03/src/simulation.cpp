@@ -4,13 +4,15 @@
  */
 
 #include "simulation.hpp"
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
-
-using namespace std;
+#include <string>
+#include <vector>
 
 void Simulator::printSummary(const SimulationConfig& config,
                              const Model* plant,
@@ -19,38 +21,37 @@ void Simulator::printSummary(const SimulationConfig& config,
                              double model_b,
                              double model_dt,
                              double initial_y) {
-    string model_name = (plant != nullptr) ? plant->getName() : "Unknown";
-    string mode_str = (config.mode == SimulationMode::STEADY_STATE)
+    std::string model_name = (plant != nullptr) ? plant->getName() : "Unknown";
+    std::string mode_str = (config.mode == SimulationMode::STEADY_STATE)
         ? "Режим Б (до достижения |e| <= epsilon)"
         : "Режим А (фиксированное число шагов n)";
 
-    cout << "\n=== ПАРАМЕТРЫ СИМУЛЯЦИИ ===\n";
-    cout << fixed << setprecision(4);
-    cout << "  Объект управления : " << model_name << "\n";
+    std::cout << "\n=== ПАРАМЕТРЫ СИМУЛЯЦИИ ===\n";
+    std::cout << std::fixed << std::setprecision(4);
+    std::cout << "  Объект управления : " << model_name << "\n";
     if (model_name == "Model 3.9") {
-        cout << "  Параметры модели  : b = " << model_b << ", dt_мод = " << model_dt << ", y0 = " << initial_y << "\n";
+        std::cout << "  Параметры модели  : b = " << model_b << ", dt_мод = " << model_dt << ", y0 = " << initial_y << "\n";
     } else {
-        cout << "  Параметры модели  : a = " << model_a << ", b = " << model_b << ", y0 = " << initial_y << "\n";
+        std::cout << "  Параметры модели  : a = " << model_a << ", b = " << model_b << ", y0 = " << initial_y << "\n";
     }
-    cout << "  Режим симуляции   : " << mode_str << "\n";
+    std::cout << "  Режим симуляции   : " << mode_str << "\n";
     if (config.mode == SimulationMode::STEADY_STATE) {
-        cout << "  Точность epsilon  : " << config.epsilon << " (лимит шагов: " << config.steps << ")\n";
+        std::cout << "  Точность epsilon  : " << config.epsilon << " (лимит шагов: " << config.steps << ")\n";
     } else {
-        cout << "  Число шагов n     : " << config.steps << "\n";
+        std::cout << "  Число шагов n     : " << config.steps << "\n";
     }
-    cout << "  Уставка w         : " << config.setpoint << "\n";
-    cout << "  Коэффициенты ПИД  : Kp = " << pid.getKp()
-         << ", Ki = " << pid.getKi()
-         << ", Kd = " << pid.getKd() << "\n";
-    cout << "  Шаг квантования   : dt = " << pid.getDt() << "\n";
-    cout << "  Ограничения u     : [" << pid.getUMin() << ", " << pid.getUMax() << "]\n";
-    cout << "  Anti-windup       : " << (pid.isAntiWindupEnabled() ? "ВКЛ" : "ВЫКЛ") << "\n";
-    cout << "===========================\n";
+    std::cout << "  Уставка w         : " << config.setpoint << "\n";
+    std::cout << "  Коэффициенты ПИД  : Kp = " << pid.getKp()
+              << ", Ki = " << pid.getKi()
+              << ", Kd = " << pid.getKd() << "\n";
+    std::cout << "  Шаг квантования   : dt = " << pid.getDt() << "\n";
+    std::cout << "  Ограничения u     : [" << pid.getUMin() << ", " << pid.getUMax() << "]\n";
+    std::cout << "  Anti-windup       : " << (pid.isAntiWindupEnabled() ? "ВКЛ" : "ВЫКЛ") << "\n";
+    std::cout << "===========================\n";
 }
 
 SimulationResult Simulator::run(Model* plant, PIDController& pid, const SimulationConfig& config) {
     SimulationResult result;
-    result.points = nullptr;
     result.count = 0;
     result.capacity = 0;
     result.converged = false;
@@ -64,7 +65,7 @@ SimulationResult Simulator::run(Model* plant, PIDController& pid, const Simulati
     double eps = config.epsilon >= 0.0 ? config.epsilon : 0.01;
 
     result.capacity = max_steps;
-    result.points = new SimulationPoint[max_steps];
+    result.points.reserve(max_steps);
 
     for (int k = 0; k < max_steps; ++k) {
         double y_curr = plant->getY();
@@ -80,10 +81,10 @@ SimulationResult Simulator::run(Model* plant, PIDController& pid, const Simulati
         pt.control = u;
         pt.error = next_error;
 
-        result.points[result.count] = pt;
+        result.points.push_back(pt);
         result.count++;
 
-        if (config.mode == SimulationMode::STEADY_STATE && fabs(next_error) <= eps) {
+        if (config.mode == SimulationMode::STEADY_STATE && std::fabs(next_error) <= eps) {
             result.converged = true;
             break;
         }
@@ -93,111 +94,104 @@ SimulationResult Simulator::run(Model* plant, PIDController& pid, const Simulati
 }
 
 void Simulator::freeResult(SimulationResult& result) {
-    if (result.points != nullptr) {
-        delete[] result.points;
-        result.points = nullptr;
-    }
+    result.points.clear();
     result.count = 0;
     result.capacity = 0;
     result.converged = false;
 }
 
-static size_t utf8Length(const string& text) {
+static size_t utf8Length(const std::string& text) {
     size_t len = 0;
-    for (size_t i = 0; i < text.size(); ++i) {
-        unsigned char c = static_cast<unsigned char>(text[i]);
-        if ((c & 0xC0) != 0x80) {
+    for (char ch : text) {
+        auto b = static_cast<std::byte>(static_cast<unsigned char>(ch));
+        if ((b & std::byte{0xC0}) != std::byte{0x80}) {
             ++len;
         }
     }
     return len;
 }
 
-static string formatFixed(double val) {
-    ostringstream ss;
-    ss << fixed << setprecision(4) << val;
+static std::string formatFixed(double val) {
+    std::ostringstream ss;
+    ss << std::fixed << std::setprecision(4) << val;
     return ss.str();
 }
 
-void Simulator::printTable(const SimulationResult& result, const string& model_name) {
+void Simulator::printTable(const SimulationResult& result, const std::string& model_name) {
     const int cols = 6;
-    const string headers[6] = {
+    const std::array<std::string, 6> headers = {
         "Шаг", "Время", "Уставка", "Температура", "Управление", "Ошибка"
     };
 
-    size_t* widths = new size_t[cols];
+    std::vector<size_t> widths(cols);
     for (int c = 0; c < cols; ++c) {
         widths[c] = utf8Length(headers[c]);
     }
 
-    string* cells = new string[result.count * cols];
-    for (int i = 0; i < result.count; ++i) {
-        const SimulationPoint& p = result.points[i];
-        int base = i * cols;
-        cells[base + 0] = to_string(p.step);
-        cells[base + 1] = formatFixed(p.time);
-        cells[base + 2] = formatFixed(p.setpoint);
-        cells[base + 3] = formatFixed(p.output);
-        cells[base + 4] = formatFixed(p.control);
-        cells[base + 5] = formatFixed(p.error);
-
+    std::vector<std::array<std::string, 6>> rows;
+    rows.reserve(result.points.size());
+    for (const auto& p : result.points) {
+        std::array<std::string, 6> row = {
+            std::to_string(p.step),
+            formatFixed(p.time),
+            formatFixed(p.setpoint),
+            formatFixed(p.output),
+            formatFixed(p.control),
+            formatFixed(p.error)
+        };
         for (int c = 0; c < cols; ++c) {
-            size_t len = utf8Length(cells[base + c]);
+            size_t len = utf8Length(row[c]);
             if (len > widths[c]) {
                 widths[c] = len;
             }
         }
+        rows.push_back(std::move(row));
     }
 
-    cout << "\nРезультаты симуляции (" << model_name << "):\n";
+    std::cout << "\nРезультаты симуляции (" << model_name << "):\n";
 
-    // print horizontal border
     auto printBorder = [&]() {
-        cout << "+";
-        for (int c = 0; c < cols; ++c) {
-            cout << string(widths[c] + 2, '-') << "+";
+        std::cout << "+";
+        for (size_t w : widths) {
+            std::cout << std::string(w + 2, '-') << "+";
         }
-        cout << "\n";
+        std::cout << "\n";
     };
 
-    auto printRow = [&](const string* row_cells, bool is_header) {
-        cout << "|";
+    auto printRow = [&](const std::array<std::string, 6>& row_cells, bool is_header) {
+        std::cout << "|";
         for (int c = 0; c < cols; ++c) {
             size_t vis = utf8Length(row_cells[c]);
             size_t pad = widths[c] - vis;
-            cout << " ";
+            std::cout << " ";
             if (is_header || c == 0) {
-                cout << row_cells[c] << string(pad, ' ');
+                std::cout << row_cells[c] << std::string(pad, ' ');
             } else {
-                cout << string(pad, ' ') << row_cells[c];
+                std::cout << std::string(pad, ' ') << row_cells[c];
             }
-            cout << " |";
+            std::cout << " |";
         }
-        cout << "\n";
+        std::cout << "\n";
     };
 
     printBorder();
     printRow(headers, true);
     printBorder();
-    for (int i = 0; i < result.count; ++i) {
-        printRow(&cells[i * cols], false);
+    for (const auto& row : rows) {
+        printRow(row, false);
     }
     printBorder();
-
-    delete[] cells;
-    delete[] widths;
 }
 
-bool Simulator::exportCsv(const SimulationResult& result, const string& filename, const string& model_name) {
-    ofstream out(filename);
+bool Simulator::exportCsv(const SimulationResult& result, const std::string& filename, const std::string& model_name) {
+    std::ofstream out(filename);
     if (!out.is_open()) {
         return false;
     }
 
     out << "step,time,setpoint,output,control,error,model_name\n";
-    out << fixed << setprecision(6);
-    for (int i = 0; i < result.count; ++i) {
-        const SimulationPoint& p = result.points[i];
+    out << std::fixed << std::setprecision(6);
+    for (const auto& p : result.points) {
         out << p.step << ","
             << p.time << ","
             << p.setpoint << ","
