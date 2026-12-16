@@ -66,9 +66,11 @@ string sanitizeFilePath(string_view raw) {
     }
     string clean;
     clean.reserve(raw.size());
-    for (char ch : raw) {
+    for (size_t i = 0; i < raw.size(); ++i) {
+        const char ch = raw[i];
         const auto uch = static_cast<unsigned char>(ch);
-        if (isalnum(uch) || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '\\') {
+        const bool is_drive_colon = (i == 1 && ch == ':' && isalpha(static_cast<unsigned char>(raw[0])));
+        if (isalnum(uch) || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '\\' || is_drive_colon) {
             clean.push_back(ch);
         }
     }

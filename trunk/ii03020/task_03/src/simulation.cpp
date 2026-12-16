@@ -13,6 +13,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <filesystem>
 
 void Simulator::printSummary(const SimulationConfig& config,
                              const Model* plant,
@@ -189,9 +190,11 @@ bool Simulator::exportCsv(const SimulationResult& result, const std::string& fil
     }
     std::string safe_path;
     safe_path.reserve(filename.size());
-    for (char ch : filename) {
+    for (size_t i = 0; i < filename.size(); ++i) {
+        const char ch = filename[i];
         const auto uch = static_cast<unsigned char>(ch);
-        if (std::isalnum(uch) || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '\\') {
+        const bool is_drive_colon = (i == 1 && ch == ':' && std::isalpha(static_cast<unsigned char>(filename[0])));
+        if (std::isalnum(uch) || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '\\' || is_drive_colon) {
             safe_path.push_back(ch);
         }
     }
@@ -199,7 +202,13 @@ bool Simulator::exportCsv(const SimulationResult& result, const std::string& fil
         return false;
     }
 
-    std::ofstream out(safe_path);
+    std::error_code ec;
+    const std::filesystem::path fs_path(safe_path);
+    if (fs_path.has_parent_path() && !fs_path.parent_path().empty()) {
+        std::filesystem::create_directories(fs_path.parent_path(), ec);
+    }
+
+    std::ofstream out(fs_path);
     if (!out.is_open()) {
         return false;
     }
