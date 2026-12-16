@@ -184,7 +184,22 @@ void Simulator::printTable(const SimulationResult& result, const std::string& mo
 }
 
 bool Simulator::exportCsv(const SimulationResult& result, const std::string& filename, const std::string& model_name) {
-    std::ofstream out(filename);
+    if (filename.empty() || filename.find("..") != std::string::npos) {
+        return false;
+    }
+    std::string safe_path;
+    safe_path.reserve(filename.size());
+    for (char ch : filename) {
+        const auto uch = static_cast<unsigned char>(ch);
+        if (std::isalnum(uch) || ch == '_' || ch == '-' || ch == '.' || ch == '/' || ch == '\\') {
+            safe_path.push_back(ch);
+        }
+    }
+    if (safe_path.empty()) {
+        return false;
+    }
+
+    std::ofstream out(safe_path);
     if (!out.is_open()) {
         return false;
     }
