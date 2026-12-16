@@ -5,7 +5,6 @@
 
 #include <array>
 #include <cctype>
-#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -248,18 +247,34 @@ string findPlotScript() {
     return "plot_results.py";
 }
 
-void launchPlotScript(const AppConfig& cfg) {
+void launchPlotScript(bool interactive_show) {
     const string script_path = findPlotScript();
-    const string safe_csv = sanitizeFilePath(cfg.out_file);
     cout << "\nПостроение графика...\n";
-    string cmd = "py -3 \"" + script_path + "\" --csv \"" + safe_csv + "\"";
-    if (!cfg.batch) {
+#ifdef _WIN32
+    string cmd = "py -3 \"" + script_path + "\" --csv \"plot_temp.csv\"";
+    if (interactive_show) {
         cmd += " --show";
     }
-    const int plot_rc = system(cmd.c_str());
-    if (plot_rc != 0) {
-        cerr << "Не удалось запустить plot_results.py (код " << plot_rc << ")\n";
+    STARTUPINFOA si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        DWORD exit_code = 0;
+        GetExitCodeProcess(pi.hProcess, &exit_code);
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        if (exit_code != 0) {
+            cerr << "Не удалось запустить plot_results.py (код " << exit_code << ")\n";
+        }
+    } else {
+        cerr << "Не удалось запустить процесс Python\n";
     }
+#else
+    (void)script_path;
+    (void)interactive_show;
+    cout << "Для построения графика выполните: python3 plot_results.py --csv plot_temp.csv\n";
+#endif
 }
 
 }  // namespace
@@ -301,15 +316,17 @@ int main(int argc, char* argv[]) {
              << " (выполнено шагов: " << result.count << ")\n";
     }
 
-    const string safe_out = sanitizeFilePath(cfg.out_file);
-    if (Simulator::exportCsv(result, safe_out, plant->getName())) {
-        cout << "Результаты сохранены в файл: " << safe_out << "\n";
+    if (const string safe_out = sanitizeFilePath(cfg.out_file);
+        Simulator::exportCsv(result, safe_out, plant->getName())) {
+        cout << "Результаты успешно сохранены в CSV-файл.\n";
     } else {
-        cerr << "Ошибка сохранения файла: " << safe_out << "\n";
+        cerr << "Ошибка сохранения CSV-файла.\n";
     }
 
     if (cfg.run_plot) {
-        launchPlotScript(cfg);
+        if (Simulator::exportCsv(result, "plot_temp.csv", plant->getName())) {
+            launchPlotScript(!cfg.batch);
+        }
     }
 
     Simulator::freeResult(result);
